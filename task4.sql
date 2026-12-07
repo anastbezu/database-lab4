@@ -38,6 +38,11 @@ BEGIN
                             NEW.discount;
         END IF;
 
+        IF NEW.discount IS NOT DISTINCT FROM OLD.discount THEN
+            RAISE EXCEPTION 'Скидка не изменилась: новое значение (%) совпадает с текущим',
+                            NEW.discount;
+        END IF;
+
         SELECT rental.customer_id, item.weekly_price
         INTO v_customer_id, v_weekly_price
         FROM rental
@@ -83,6 +88,11 @@ SET discount = 0
 WHERE rental_num = 10012;
 
 SELECT * FROM RentalOrderView WHERE rental_num = 10012;
+
+-- Пытаемся установить ту же самую скидку (скидка не изменилась -> ошибка)
+UPDATE RentalOrderView
+SET discount = 0
+WHERE rental_num = 10012;
 
 -- Пытаемся поставить некорректную скидку
 UPDATE RentalOrderView

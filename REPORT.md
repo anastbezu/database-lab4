@@ -284,6 +284,10 @@ BEGIN
             RAISE EXCEPTION 'Некорректный размер скидки: %. Скидка должна быть от 0 до 100%%', NEW.discount;
         END IF;
 
+        IF NEW.discount IS NOT DISTINCT FROM OLD.discount THEN
+            RAISE EXCEPTION 'Скидка не изменилась: новое значение (%) совпадает с текущим', NEW.discount;
+        END IF;
+
         SELECT rental.customer_id, item.weekly_price
         INTO v_customer_id, v_weekly_price
         FROM rental
@@ -345,3 +349,8 @@ SELECT * FROM RentalOrderView WHERE rental_num = 10012;
 UPDATE RentalOrderView SET discount = 150 WHERE rental_num = 10012;
 ```
 ![Задание 4 — случай 3: некорректная скидка](screenshots/task4_case3_invalid_discount.png)
+
+**Случай 4. Попытка установить ту же самую скидку (скидка не изменилась):**
+```sql
+UPDATE RentalOrderView SET discount = 0 WHERE rental_num = 10012;
+```
