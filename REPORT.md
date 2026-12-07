@@ -280,12 +280,24 @@ DECLARE
     v_weekly_price NUMERIC(10, 2);
 BEGIN
     IF TG_OP = 'UPDATE' THEN
-        IF NEW.discount IS NULL OR NEW.discount < 0 OR NEW.discount > 100 THEN
+        IF NEW.discount IS NULL THEN
+            RAISE EXCEPTION 'Значение скидки не указано (NULL)';
+        END IF;
+
+        IF NEW.discount < 0 OR NEW.discount > 100 THEN
             RAISE EXCEPTION 'Некорректный размер скидки: %. Скидка должна быть от 0 до 100%%', NEW.discount;
         END IF;
 
         IF NEW.discount IS NOT DISTINCT FROM OLD.discount THEN
-            RAISE EXCEPTION 'Скидка не изменилась: новое значение (%) совпадает с текущим', NEW.discount;
+            IF NEW.rental_num IS DISTINCT FROM OLD.rental_num
+               OR NEW.customer_name IS DISTINCT FROM OLD.customer_name
+               OR NEW.item_name IS DISTINCT FROM OLD.item_name
+               OR NEW.rent_period IS DISTINCT FROM OLD.rent_period
+               OR NEW.total_sum IS DISTINCT FROM OLD.total_sum THEN
+                RAISE EXCEPTION 'Значение скидки не указано в запросе UPDATE (через представление можно изменять только скидку)';
+            ELSE
+                RAISE EXCEPTION 'Скидка не изменилась: новое значение (%) совпадает с текущим', NEW.discount;
+            END IF;
         END IF;
 
         SELECT rental.customer_id, item.weekly_price
@@ -350,7 +362,13 @@ UPDATE RentalOrderView SET discount = 150 WHERE rental_num = 10012;
 ```
 ![Задание 4 — случай 3: некорректная скидка](screenshots/task4_case3_invalid_discount.png)
 
-**Случай 4. Попытка установить ту же самую скидку (скидка не изменилась):**
+**Случай 4. Попытка установить ту же самую скидку:**
 ```sql
 UPDATE RentalOrderView SET discount = 0 WHERE rental_num = 10012;
+```
+
+**Случай 5. В запросе UPDATE не указано значение скидки (передан NULL или изменяется другое поле):**
+```sql
+UPDATE RentalOrderView SET discount = NULL WHERE rental_num = 10012;
+UPDATE RentalOrderView SET rent_period = 5 WHERE rental_num = 10012;
 ```
